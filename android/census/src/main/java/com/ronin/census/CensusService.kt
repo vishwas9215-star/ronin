@@ -149,6 +149,14 @@ class CensusService : AccessibilityService() {
             for (n in edits) {
                 val hint = if (Build.VERSION.SDK_INT >= 26) n.hintText?.toString()?.trim().orEmpty() else ""
                 var label = hint.ifEmpty { n.contentDescription?.toString()?.trim().orEmpty() }
+                // Flutter draws a box's label INSIDE the box (its bounds hold the label): that one first, else the
+                // text above would be the previous box's label (seen on the real Census app, 29 Nov: labels one off)
+                if (label.isEmpty()) {
+                    val b = android.graphics.Rect().also { n.getBoundsInScreen(it) }
+                    val v = (n.text ?: "").toString().trim()
+                    label = texts.filter { (t, r) -> b.contains(r) && t != v && !t.matches(Regex("[0-9 /:.-]+")) }
+                        .minByOrNull { (_, r) -> r.top }?.first.orEmpty()
+                }
                 if (label.isEmpty()) {
                     val b = android.graphics.Rect().also { n.getBoundsInScreen(it) }
                     label = texts.filter { (_, t) ->
@@ -323,6 +331,13 @@ class CensusService : AccessibilityService() {
         if (ttsReady) { recognizer?.cancel(); listening = false; speaking = true; e.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "c${System.nanoTime()}") }
     }
     @Volatile private var speaking = false
+
+    /** the keyboard covers आगे बढ़ें: put it away (only when it is really up, so BACK never leaves the page) */
+    fun hideKeyboard(): Boolean {
+        val up = try { windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD } } catch (_: Exception) { false }
+        if (up) performGlobalAction(GLOBAL_ACTION_BACK)
+        return up
+    }
 
     private fun press(o: Box, text: String): String {
         if (Commands.needsConfirm(text)) {
@@ -506,6 +521,7 @@ class CensusService : AccessibilityService() {
             }
             "app_press" -> {
                 val t = a.optString("text")
+                if (options().none { Commands.norm(it.label) == Commands.norm(t) } && hideKeyboard()) Thread.sleep(400)
                 val same = options().filter { Commands.norm(it.label) == Commands.norm(t) }
                 when {
                     same.size != 1 -> out.put("error", if (same.isEmpty()) "no button \"$t\" on screen" else "\"$t\" is on screen ${same.size} times")
