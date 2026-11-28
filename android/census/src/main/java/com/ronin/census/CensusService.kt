@@ -193,6 +193,13 @@ class CensusService : AccessibilityService() {
         return out
     }
 
+    /** the nearest tappable thing that holds this text (a list entry, a dropdown showing its hint) */
+    private fun clickableAround(n0: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        var n: AccessibilityNodeInfo? = n0; var hops = 0
+        while (n != null && hops < 4) { if (n.isClickable || n.isEditable) return n; n = n.parent; hops++ }
+        return null
+    }
+
     /** the box (editable or tappable) drawn just under / right of a label */
     private fun boxUnder(label: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         val t = android.graphics.Rect().also { label.getBoundsInScreen(it) }
@@ -217,14 +224,14 @@ class CensusService : AccessibilityService() {
         val path = android.graphics.Path().apply { moveTo(b.left + b.width() * 0.8f, b.exactCenterY()) }
         val g = android.accessibilityservice.GestureDescription.Builder()
             .addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 60)).build()
-        return main.postDelayed({ dispatchGesture(g, null, null) }, 60)
+        return main.postDelayed({ dispatchGesture(g, null, null) }, 200)
     }
 
     /** "स्क्रीन पढ़ो": what the helper can see (labels / counts only, for the panel and the log) */
     fun scan(): String {
         val b = boxes(); val o = options()
         val msg = "खाने ${b.size}: " + b.joinToString(", ") { it.label.take(25) } + " | बटन/विकल्प ${o.size}"
-        Log.i(TAG, "census scan: boxes=${b.size} [${b.joinToString(" | ") { it.label.take(40) }}] options=${o.size} [${o.joinToString(" | ") { it.label.take(30) }}]")
+        Log.i(TAG, "census scan: boxes=${b.size} [${b.joinToString(" | ") { it.label.take(40) }}] options=${o.size}")
         return msg
     }
 
@@ -294,7 +301,7 @@ class CensusService : AccessibilityService() {
         }
         val done = n.text?.toString() == value
         Log.i(TAG, "census fill \"${box.label.take(40)}\": ${if (done) "ok" else if (ok) "unverified" else "refused"}")
-        if (done) speak("${box.label}: $value")
+        if (done && !live) speak("${box.label}: $value")
         return if (done) "✅ ${box.label}: $value  (ग़लत हो तो \"गलत\" बोलें)" else if (ok) "⚠ ${box.label} में लिखा, पर पढ़कर मिला नहीं: एक बार देख लें" else "❌ ${box.label} में नहीं लिख पाया"
     }
 
@@ -335,7 +342,10 @@ class CensusService : AccessibilityService() {
     /** the keyboard covers आगे बढ़ें: put it away (only when it is really up, so BACK never leaves the page) */
     fun hideKeyboard(): Boolean {
         val up = try { windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD } } catch (_: Exception) { false }
-        if (up) performGlobalAction(GLOBAL_ACTION_BACK)
+        if (up && Build.VERSION.SDK_INT >= 24) {
+            softKeyboardController.showMode = android.accessibilityservice.AccessibilityService.SHOW_MODE_HIDDEN
+            main.postDelayed({ try { softKeyboardController.showMode = android.accessibilityservice.AccessibilityService.SHOW_MODE_AUTO } catch (_: Exception) {} }, 1500)
+        }
         return up
     }
 
@@ -425,7 +435,7 @@ class CensusService : AccessibilityService() {
             "app_listen" -> {
                 if (panel == null) { reply(bridge(tool, a)); return }
                 if (liveStopped) { reply(org.json.JSONObject().put("stopped", true).put("error", "the owner paused (रुको / 🤖). Keep calling app_listen every few seconds: it works again as soon as he taps 🤖. Never ask him to type in chat.")); return }
-                answerListen() // an older call that is still waiting
+                waiter?.let { old -> waiter = null; main.removeCallbacks(waiterTimeout); old(org.json.JSONObject().put("heard", org.json.JSONArray()).put("note", "replaced by a newer app_listen")) }
                 if (!live) { live = true; handsFree = false; clearPending(); Log.i(TAG, "census live: on"); robot?.setBackgroundColor(Color.rgb(27, 127, 58)); show("🎤 सुन रहा हूँ: बोलिए") }
                 lastListenAt = System.currentTimeMillis()
                 if (!listening && !speaking) listen()
@@ -472,6 +482,7 @@ class CensusService : AccessibilityService() {
     /** One step from C. Main thread. Values never go to the log. */
     fun bridge(tool: String, a: org.json.JSONObject): org.json.JSONObject {
         val out = org.json.JSONObject()
+        lastListenAt = System.currentTimeMillis()
         if (panel == null) return out.put("error", "जनगणना सहायक बंद है: owner turns it on over the Census app (Quick Settings tile \"जनगणना सहायक\")")
         val app = roots().firstOrNull()?.packageName?.toString().orEmpty()
         out.put("app", app)
@@ -507,27 +518,27 @@ class CensusService : AccessibilityService() {
                 val opt = options().filter { it.label == t }
                 val box = boxes().filter { it.label == t }
                 // a text that is a box's label (the label drawn above a dropdown): tap the box under it, not the words
-                val txt = texts().filter { it.label == t }.map { lb -> boxUnder(lb.node)?.let { Box(t, it) } ?: lb }
+                val txt = texts().filter { it.label == t }.map { lb -> clickableAround(lb.node)?.let { Box(t, it) } ?: boxUnder(lb.node)?.let { Box(t, it) } ?: lb }
+                if (txt.any { x -> val r = textOf(x.node); r.isNotEmpty() && (Commands.needsConfirm(r) || Commands.needsOwnerYes(r)) }) { out.put("error", "\"$t\" leads to a button that moves the form on: use app_press"); return out }
                 val pick = when { opt.size == 1 -> opt[0]; opt.size > 1 -> null; box.size == 1 -> box[0]; box.size > 1 -> null; txt.size == 1 -> txt[0]; else -> null }
                 if (pick == null) {
                     val n = maxOf(opt.size, box.size, txt.size)
                     out.put("error", if (n == 0) "nothing called \"$t\" on screen (call app_screen; scroll if needed)" else "\"$t\" is on screen $n times: ask the owner to tap the right one")
                 } else {
-                    val isBox = box.size == 1 && pick === box[0] || txt.size == 1 && pick === txt[0]
-                    val ok = if (isBox) (tapAt(pick.node) || clickUp(pick.node)) else (clickUp(pick.node) || tapAt(pick.node))
+                    val ok = clickUp(pick.node) || tapAt(pick.node)
                     out.put(if (ok) "done" else "error", if (ok) "tapped $t: call app_screen to see what opened" else "\"$t\" did not respond")
                     Log.i(TAG, "census bridge choose: ${if (ok) "ok" else "refused"}")
                 }
             }
             "app_press" -> {
                 val t = a.optString("text")
-                if (options().none { Commands.norm(it.label) == Commands.norm(t) } && hideKeyboard()) Thread.sleep(400)
+                if (options().none { Commands.norm(it.label) == Commands.norm(t) } && hideKeyboard()) { out.put("error", "the keyboard covered \"$t\": it is put away now, call app_press again"); return out }
                 val same = options().filter { Commands.norm(it.label) == Commands.norm(t) }
                 when {
                     same.size != 1 -> out.put("error", if (same.isEmpty()) "no button \"$t\" on screen" else "\"$t\" is on screen ${same.size} times")
                     Commands.needsOwnerYes(t) && !a.optBoolean("owner_said_yes") ->
                         out.put("error", "\"$t\" submits / syncs / completes / clears: read back what is filled, ask the owner, and call again with owner_said_yes=true only after he said yes")
-                    else -> { val ok = clickUp(same[0].node); out.put(if (ok) "done" else "error", if (ok) "pressed $t" else "\"$t\" did not respond"); Log.i(TAG, "census bridge press \"${t.take(30)}\": ${if (ok) "ok" else "refused"}") }
+                    else -> { val ok = clickUp(same[0].node); out.put(if (ok) "done" else "error", if (ok) "pressed $t" else "\"$t\" did not respond"); Log.i(TAG, "census bridge press: ${if (ok) "ok" else "refused"}") }
                 }
             }
             "app_scroll" -> {
@@ -634,9 +645,11 @@ class CensusService : AccessibilityService() {
         recognizer = r
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(b: Bundle?) {
+                if (r !== recognizer) return
                 onHeard(b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty())
             }
             override fun onError(error: Int) {
+                if (r !== recognizer) return
                 listening = false
                 if (live && error != SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE && error != SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
                     if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { Log.i(TAG, "census speech error $error"); show("🎤 सुनने में दिक़्क़त ($error): फिर कोशिश…") }
