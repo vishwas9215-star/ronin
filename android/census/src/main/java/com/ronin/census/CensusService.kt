@@ -100,7 +100,7 @@ class CensusService : AccessibilityService() {
         val pkg = frontApp() ?: e.packageName?.toString() ?: return
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) Log.i(TAG, "census front: $pkg")
         // the shade, the keyboard and our own panel are not "another app"
-        if (pkg == packageName || pkg == "com.android.systemui" || pkg.contains("inputmethod") || pkg.contains("keyboard")) return
+        if (pkg == packageName || pkg == "android" || pkg == "com.android.systemui" || pkg.contains("inputmethod") || pkg.contains("keyboard")) return
         if (waitingForApp && !isLauncher(pkg)) { onFor = pkg; waitingForApp = false; show("✅ सहायक इस app के साथ है"); return }
         val f = onFor ?: return
         if (pkg != f) turnOff("left the app")

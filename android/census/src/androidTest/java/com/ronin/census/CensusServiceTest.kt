@@ -22,7 +22,7 @@ class CensusServiceTest {
 
     @Before fun on() {
         // an earlier test may have turned the screen off: wake it and take the lock screen away
-        sh("input keyevent KEYCODE_WAKEUP"); sh("wm dismiss-keyguard"); Thread.sleep(500)
+        sh("input keyevent KEYCODE_WAKEUP"); sh("wm dismiss-keyguard"); sh("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS"); Thread.sleep(500)
         if (CensusService.instance == null) {
             sh("settings put secure enabled_accessibility_services com.ronin.census/com.ronin.census.CensusService")
             sh("settings put secure accessibility_enabled 1")
