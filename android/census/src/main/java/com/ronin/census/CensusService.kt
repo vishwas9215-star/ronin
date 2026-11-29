@@ -624,6 +624,7 @@ class CensusService : AccessibilityService() {
     @Volatile private var usingOnDevice = false
     private val STOP = setOf("बस", "रुको", "बंद करो", "बंद", "स्टॉप")
     @Volatile private var lastHeardAt = 0L
+    @Volatile private var speechFails = 0
     private fun again() {
         if (handsFree && System.currentTimeMillis() - lastHeardAt > 3 * 60_000) { handsFree = false; show("🎤 3 मिनट कुछ नहीं सुना: बंद (battery बचाने को)"); return }
         // C went away (chat closed, limit, no internet): stop the mic, the fixed commands still work
@@ -639,21 +640,30 @@ class CensusService : AccessibilityService() {
         // on the phone if it can (Hindi pack installed); else Google's online recognition, which the owner chose
         // (28 Nov: "इंटरनेट गाँव में रहेगा") — the audio goes to Google's speech service, this app itself still has no internet
         val onDevice = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this) && !hindiMissing
-        recognizer?.destroy()
-        val r = if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this) else SpeechRecognizer.createSpeechRecognizer(this)
+        val old = recognizer
+        val r = if (old != null && usingOnDevice == onDevice) old
+                else { old?.destroy(); if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this) else SpeechRecognizer.createSpeechRecognizer(this) }
         usingOnDevice = onDevice
         recognizer = r
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(b: Bundle?) {
                 if (r !== recognizer) return
+                speechFails = 0
                 onHeard(b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty())
             }
             override fun onError(error: Int) {
                 if (r !== recognizer) return
                 listening = false
                 if (live && error != SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE && error != SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) {
-                    if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { Log.i(TAG, "census speech error $error"); show("🎤 सुनने में दिक़्क़त ($error): फिर कोशिश…") }
-                    main.postDelayed({ again() }, if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) 0 else 2000); return
+                    // owner, 29 Nov: "बार बार सुनने की दिक्कत बता रहा है". Busy / client / network hiccups are normal when the
+                    // mic restarts: retry quietly with a fresh recogniser, and tell him only when it keeps failing
+                    val quiet = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                    if (quiet) speechFails = 0 else {
+                        speechFails++; Log.i(TAG, "census speech error $error (#$speechFails)")
+                        try { recognizer?.destroy() } catch (_: Exception) {}; recognizer = null
+                        if (speechFails >= 5) show(if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER) "🎤 internet धीमा है: सुनना रुक-रुककर चलेगा" else "🎤 mic नहीं मिल रहा ($error): दूसरा mic वाला app बंद करें")
+                    }
+                    main.postDelayed({ again() }, if (quiet) 0 else (700L * speechFails).coerceAtMost(4000)); return
                 }
                 // the on-device recogniser has no Hindi: from now on use the online one, and try again at once
                 if (usingOnDevice && (error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE || error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)) {
