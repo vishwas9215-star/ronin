@@ -54,6 +54,7 @@ class SetupActivity : Activity() {
         box.removeAllViews()
         fun text(t: String, size: Float = 17f, color: Int = Color.BLACK) = box.addView(TextView(this).apply { text = t; textSize = size; setTextColor(color); setPadding(0, 16, 0, 16) })
         fun button(t: String, f: () -> Unit) = box.addView(Button(this).apply { text = t; textSize = 18f; isAllCaps = false; setOnClickListener { f() } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        button("अभ्यास form खोलें (नकली data से जाँच)") { startActivity(android.content.Intent(this, PracticeActivity::class.java)) }
 
         text("जनगणना सहायक", 24f)
         text("आप बोलें, सहायक जनगणना app के सही खाने में भरेगा। सब कुछ इसी phone पर रहता है: इस app को internet की अनुमति ही नहीं है।", 16f, Color.DKGRAY)

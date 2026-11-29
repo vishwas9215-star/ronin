@@ -9,6 +9,7 @@
         <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
     <application android:label="जनगणना सहायक" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name=".PracticeActivity" android:exported="false" android:label="अभ्यास form" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".SetupActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

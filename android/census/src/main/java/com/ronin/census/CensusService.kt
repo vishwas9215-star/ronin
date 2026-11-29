@@ -66,7 +66,8 @@ class CensusService : AccessibilityService() {
             liveStopped = false
             if (panel == null) showPanel()
             val front = frontApp()
-            if (front == null || front == packageName || front == "com.android.systemui" || isLauncher(front)) { waitingForApp = true; onFor = null; show("जनगणना app खोलें: सहायक उसी के साथ रहेगा") }
+            if (front == packageName && PracticeActivity.shown) { onFor = front; waitingForApp = false; show("✅ सहायक चालू (अभ्यास)") }
+            else if (front == null || front == packageName || front == "com.android.systemui" || isLauncher(front)) { waitingForApp = true; onFor = null; show("जनगणना app खोलें: सहायक उसी के साथ रहेगा") }
             else { onFor = front; waitingForApp = false; show("✅ सहायक चालू") }
             Log.i(TAG, "census helper: on")
             CensusTile.refresh(this)
@@ -116,7 +117,7 @@ class CensusService : AccessibilityService() {
         val want = onFor
         try { windows.forEach { w -> w.root?.let { r ->
             val pkg = r.packageName?.toString()
-            val ok = if (want != null) pkg == want else w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION
+            val ok = if (want != null) pkg == want && w.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY else w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION
             if (ok) out.add(r) } } } catch (_: Exception) {}
         if (out.isEmpty()) rootInActiveWindow?.let { if (want == null || it.packageName?.toString() == want) out.add(it) }
         return out // our own panel is an accessibility overlay window, never one of these
