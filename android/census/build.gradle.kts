@@ -1,4 +1,4 @@
-// "जनगणना सहायक": fills the official Census app from the enumerator's Hindi dictation, ON the phone only.
+// "Ronin साथी": fills the official Census app from the enumerator's Hindi dictation, ON the phone only.
 // No INTERNET permission at all: what he dictates can never leave the phone through this app.
 plugins {
     id("com.android.application")

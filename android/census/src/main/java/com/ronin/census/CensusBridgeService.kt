@@ -23,7 +23,7 @@ class CensusBridgeService : Service() {
         val to = m.replyTo // the message itself is recycled once this returns
         fun answer(out: JSONObject) { try { to?.send(Message.obtain().apply { data = Bundle().apply { putString("out", out.toString()) } }) } catch (_: Exception) {} }
         val sv = CensusService.instance
-        if (sv == null) answer(JSONObject().put("error", "जनगणना सहायक चालू नहीं है: phone पर Settings → Accessibility → जनगणना सहायक चालू करें"))
+        if (sv == null) answer(JSONObject().put("error", "Ronin साथी चालू नहीं है: phone पर Settings → Accessibility → Ronin साथी चालू करें"))
         else sv.bridgeAsync(tool, args) { answer(it) } // app_listen answers when something is heard
         true
     })

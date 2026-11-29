@@ -56,7 +56,7 @@ class SetupActivity : Activity() {
         fun button(t: String, f: () -> Unit) = box.addView(Button(this).apply { text = t; textSize = 18f; isAllCaps = false; setOnClickListener { f() } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         button("अभ्यास form खोलें (नकली data से जाँच)") { startActivity(android.content.Intent(this, PracticeActivity::class.java)) }
 
-        text("जनगणना सहायक", 24f)
+        text("Ronin साथी", 24f)
         text("आप बोलें, सहायक जनगणना app के सही खाने में भरेगा। सब कुछ इसी phone पर रहता है: इस app को internet की अनुमति ही नहीं है।", 16f, Color.DKGRAY)
 
         val mic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -79,14 +79,14 @@ class SetupActivity : Activity() {
         val on = CensusService.instance != null
         text((if (on) "✅" else "3️⃣") + " सहायक चालू (Accessibility)")
         if (!on) {
-            text("नीचे का बटन दबाएँ → 'जनगणना सहायक' चुनें → चालू करें → अनुमति दें।", 15f, Color.DKGRAY)
+            text("नीचे का बटन दबाएँ → 'Ronin साथी' चुनें → चालू करें → अनुमति दें।", 15f, Color.DKGRAY)
             button("Accessibility खोलें") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
         if (on) {
-            text("सहायक अपने आप नहीं दिखता: जनगणना app खोलकर ऊपर से notification नीचे खींचें → \"जनगणना सहायक\" दबाएँ। बंद करने को वही tile या पैनल का ⏻ दबाएँ; दूसरा app खोलते ही अपने आप बंद हो जाता है। ✥ पकड़कर पैनल कहीं भी खिसका सकते हैं।", 15f, Color.DKGRAY)
-            if (Build.VERSION.SDK_INT >= 33) button("Quick Settings में \"जनगणना सहायक\" जोड़ें") {
+            text("सहायक अपने आप नहीं दिखता: जनगणना app खोलकर ऊपर से notification नीचे खींचें → \"Ronin साथी\" दबाएँ। बंद करने को वही tile या पैनल का ⏻ दबाएँ; दूसरा app खोलते ही अपने आप बंद हो जाता है। ✥ पकड़कर पैनल कहीं भी खिसका सकते हैं।", 15f, Color.DKGRAY)
+            if (Build.VERSION.SDK_INT >= 33) button("Quick Settings में \"Ronin साथी\" जोड़ें") {
                 getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
-                    android.content.ComponentName(this, CensusTile::class.java), "जनगणना सहायक",
+                    android.content.ComponentName(this, CensusTile::class.java), "Ronin साथी",
                     android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_btn_speak_now), mainExecutor) { }
             }
             button("अभी चालू करें (अगला खुला app)") { CensusService.instance?.setOn(true) }

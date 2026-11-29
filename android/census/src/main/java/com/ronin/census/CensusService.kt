@@ -21,7 +21,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * जनगणना सहायक. It READS the boxes, lists and buttons of the app in front (labels only: no picture is ever taken, so
+ * Ronin साथी. It READS the boxes, lists and buttons of the app in front (labels only: no picture is ever taken, so
  * the Census app's screen protection stays untouched) and WRITES what the enumerator dictates into the right box.
  * Buttons that move on / save ("आगे बढ़ें", "सबमिट") are pressed only after his "हाँ" (or ✓).
  * Nothing leaves the phone: no internet permission; speech is recognised ON the device (Android's on-device recogniser).
@@ -484,7 +484,7 @@ class CensusService : AccessibilityService() {
     fun bridge(tool: String, a: org.json.JSONObject): org.json.JSONObject {
         val out = org.json.JSONObject()
         lastListenAt = System.currentTimeMillis()
-        if (panel == null) return out.put("error", "जनगणना सहायक बंद है: owner turns it on over the Census app (Quick Settings tile \"जनगणना सहायक\")")
+        if (panel == null) return out.put("error", "Ronin साथी बंद है: owner turns it on over the Census app (Quick Settings tile \"Ronin साथी\")")
         val app = roots().firstOrNull()?.packageName?.toString().orEmpty()
         out.put("app", app)
         when (tool) {
@@ -636,7 +636,7 @@ class CensusService : AccessibilityService() {
     private fun listen() {
         speaking = false
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            show("माइक की अनुमति नहीं: 'जनगणना सहायक' app खोलकर अनुमति दें"); return
+            show("माइक की अनुमति नहीं: 'Ronin साथी' app खोलकर अनुमति दें"); return
         }
         // on the phone if it can (Hindi pack installed); else Google's online recognition, which the owner chose
         // (28 Nov: "इंटरनेट गाँव में रहेगा") — the audio goes to Google's speech service, this app itself still has no internet
@@ -671,7 +671,7 @@ class CensusService : AccessibilityService() {
                     hindiMissing = true; Log.i(TAG, "census speech: no Hindi on the phone, using online recognition"); main.post { listen() }; return
                 }
                 show(if (error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE || error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED)
-                    "Hindi का offline pack नहीं है: 'जनगणना सहायक' app में कदम देखें" else "फिर से 🎤 दबाकर बोलें (त्रुटि $error)")
+                    "Hindi का offline pack नहीं है: 'Ronin साथी' app में कदम देखें" else "फिर से 🎤 दबाकर बोलें (त्रुटि $error)")
                 Log.i(TAG, "census speech error $error")
                 if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) again()
                 else if (error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE || error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED) handsFree = false

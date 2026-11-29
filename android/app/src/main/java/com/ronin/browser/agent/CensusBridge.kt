@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * C's steps for the Census app (app_screen, app_fill, app_choose, app_press, app_scroll) go to the census helper on
- * this phone ("जनगणना सहायक", Accessibility), which reads / fills the official app. Owner, 28 Nov: Claude live, the data
+ * this phone ("Ronin साथी", Accessibility), which reads / fills the official app. Owner, 28 Nov: Claude live, the data
  * only passes through (nothing is stored; only tool names are logged). Called from the link's worker thread.
  */
 class CensusBridge(private val ctx: Context) {
@@ -43,7 +43,7 @@ class CensusBridge(private val ctx: Context) {
     }
 
     fun run(tool: String, args: JSONObject): JSONObject {
-        val m = ensure() ?: return JSONObject().put("error", "जनगणना सहायक app इस phone पर नहीं मिला (या Ronin Agent को उसकी अनुमति नहीं): सहायक लगाकर Ronin Agent फिर से लगाएँ")
+        val m = ensure() ?: return JSONObject().put("error", "Ronin साथी app इस phone पर नहीं मिला (या Ronin Agent को उसकी अनुमति नहीं): सहायक लगाकर Ronin Agent फिर से लगाएँ")
         val latch = CountDownLatch(1)
         var out: String? = null
         val replyTo = Messenger(Handler(replies.looper) { r -> out = r.data.getString("out"); latch.countDown(); true })

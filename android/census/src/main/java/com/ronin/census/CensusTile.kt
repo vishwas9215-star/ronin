@@ -8,7 +8,7 @@ import android.service.quicksettings.TileService
 
 /**
  * The owner turns the helper on by hand: pull down the notification shade over the Census app and tap
- * "जनगणना सहायक". Tap again (or ⏻ on the panel) to turn it off; it also goes off by itself when he leaves that app.
+ * "Ronin साथी". Tap again (or ⏻ on the panel) to turn it off; it also goes off by itself when he leaves that app.
  */
 class CensusTile : TileService() {
     companion object {
@@ -32,7 +32,7 @@ class CensusTile : TileService() {
     private fun draw(on: Boolean = CensusService.instance?.isOn == true) {
         val t = qsTile ?: return
         t.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        t.label = "जनगणना सहायक"
+        t.label = "Ronin साथी"
         t.updateTile()
     }
 }
