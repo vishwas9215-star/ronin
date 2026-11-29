@@ -30,7 +30,8 @@ class CensusServiceTest {
         var w = 0; while (CensusService.instance == null && w < 150) { Thread.sleep(100); w++ }
         assertTrue("the helper started", CensusService.instance != null)
         sc = ActivityScenario.launch(TestFormActivity::class.java)
-        onMain { CensusService.instance!!.setOn(true) }; Thread.sleep(300)
+        // bound to the form itself: a window another test left behind must not become "the app"
+        onMain { CensusService.instance!!.setOn(true, "com.ronin.census") }; Thread.sleep(300)
         // the form is on screen and the helper sees it
         var n = 0; w = 0
         while (n < 3 && w < 80) { onMain { n = CensusService.instance?.boxes()?.size ?: 0 }; if (n < 3) Thread.sleep(100); w++ }

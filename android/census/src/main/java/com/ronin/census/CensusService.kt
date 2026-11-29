@@ -60,13 +60,13 @@ class CensusService : AccessibilityService() {
     val isOn get() = panel != null
 
     /** Quick Settings tile / setup button. Turned on over an app: works for that app; from our own screen: for the next app opened. */
-    fun setOn(on: Boolean) {
+    fun setOn(on: Boolean, forApp: String? = null) {
         main.post {
             if (!on) { turnOff("बंद"); return@post }
             liveStopped = false
             if (panel == null) showPanel()
-            val front = frontApp()
-            if (front == packageName && PracticeActivity.shown) { onFor = front; waitingForApp = false; show("✅ सहायक चालू (अभ्यास)") }
+            val front = forApp ?: frontApp()
+            if (front == packageName && (PracticeActivity.shown || forApp != null)) { onFor = front; waitingForApp = false; show("✅ सहायक चालू (अभ्यास)") }
             else if (front == null || front == packageName || front == "com.android.systemui" || isLauncher(front)) { waitingForApp = true; onFor = null; show("जनगणना app खोलें: सहायक उसी के साथ रहेगा") }
             else { onFor = front; waitingForApp = false; show("✅ सहायक चालू") }
             Log.i(TAG, "census helper: on")
