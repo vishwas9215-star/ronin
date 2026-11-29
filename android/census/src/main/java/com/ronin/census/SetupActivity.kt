@@ -45,7 +45,13 @@ class SetupActivity : Activity() {
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
         box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 60, 40, 40) }
-        setContentView(ScrollView(this).apply { addView(box) })
+        setContentView(ScrollView(this).apply { addView(box) }.also { root ->
+            // Android 15+ draws under the status bar: keep everything below it (owner, 29 Nov: the first button was hidden)
+            root.setOnApplyWindowInsetsListener { v, i ->
+                if (android.os.Build.VERSION.SDK_INT >= 30) { val b = i.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.ime()); v.setPadding(b.left, b.top, b.right, b.bottom) }
+                else @Suppress("DEPRECATION") v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom)
+                i }
+        })
     }
 
     override fun onResume() { super.onResume(); checked = false; draw() }
@@ -54,9 +60,8 @@ class SetupActivity : Activity() {
         box.removeAllViews()
         fun text(t: String, size: Float = 17f, color: Int = Color.BLACK) = box.addView(TextView(this).apply { text = t; textSize = size; setTextColor(color); setPadding(0, 16, 0, 16) })
         fun button(t: String, f: () -> Unit) = box.addView(Button(this).apply { text = t; textSize = 18f; isAllCaps = false; setOnClickListener { f() } }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        button("अभ्यास form खोलें (नकली data से जाँच)") { startActivity(android.content.Intent(this, PracticeActivity::class.java)) }
-
         text("Ronin साथी", 24f)
+        button("▶ अभ्यास form खोलें (नकली data से जाँच)") { startActivity(android.content.Intent(this, PracticeActivity::class.java)) }
         text("आप बोलें, सहायक जनगणना app के सही खाने में भरेगा। सब कुछ इसी phone पर रहता है: इस app को internet की अनुमति ही नहीं है।", 16f, Color.DKGRAY)
 
         val mic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED

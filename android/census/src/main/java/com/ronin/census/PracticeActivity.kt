@@ -85,6 +85,12 @@ class PracticeActivity : Activity() {
                 next("फिर से शुरू") { answers.clear(); page = 0; show() }
             }
         }
-        setContentView(ScrollView(this).apply { addView(l) })
+        setContentView(ScrollView(this).apply { addView(l) }.also { root ->
+            // Android 15+ draws under the status bar: keep everything below it (owner, 29 Nov: the first button was hidden)
+            root.setOnApplyWindowInsetsListener { v, i ->
+                if (android.os.Build.VERSION.SDK_INT >= 30) { val b = i.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.ime()); v.setPadding(b.left, b.top, b.right, b.bottom) }
+                else @Suppress("DEPRECATION") v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom)
+                i }
+        })
     }
 }
